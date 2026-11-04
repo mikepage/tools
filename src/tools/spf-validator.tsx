@@ -134,16 +134,25 @@ export const parseSpfRecord = (record: string) => {
   }
   if (!all && redirects.length === 0) issues.push({ level: "warn", text: "No \"all\" mechanism. Consider adding -all or ~all at the end." })
 
-  if (record.length > 255) {
-    issues.push({
-      level: "warn",
-      text: `Record is ${record.length} characters, over the 255-character TXT string limit. Split it into ${
-        Math.ceil(record.length / 255)
-      } strings.`,
-    })
-  }
   return { version: "spf1", terms, issues }
 }
+
+/** RFC 1035 §3.3: one TXT character-string holds at most 255 octets. A record may hold several. */
+export const MAX_TXT_STRING = 255
+
+/** A warning per string over the limit. The joined record may be longer; only each string is capped. */
+export const txtStringIssues = (strings: ReadonlyArray<string>): Array<Issue> =>
+  strings.flatMap((s, i) => {
+    const length = new TextEncoder().encode(s).length
+    if (length <= MAX_TXT_STRING) return []
+    const which = strings.length > 1 ? `String ${i + 1} of the TXT record` : "The TXT record"
+    return [{
+      level: "warn" as const,
+      text: `${which} is ${length} characters, over the ${MAX_TXT_STRING}-character TXT string limit. Split it into ${
+        Math.ceil(length / MAX_TXT_STRING)
+      } strings.`,
+    }]
+  })
 
 // --- The walk -------------------------------------------------------------------
 
@@ -162,7 +171,8 @@ const emptyNode = (domain: string, via: Node["via"], note: string | null = null)
 
 interface Fetched {
   readonly ms: number
-  readonly spf: ReadonlyArray<string>
+  /** Each SPF record as the character-strings DNS returned it in. */
+  readonly spf: ReadonlyArray<ReadonlyArray<string>>
   readonly note: string | null
 }
 
@@ -180,8 +190,8 @@ const fetchSpf = async (domain: string, resolver: Doh.Resolver): Promise<Fetched
   if (response.Status !== 0) {
     return { ms, spf: [], note: `DNS lookup failed: ${Doh.DNS_STATUS[response.Status] ?? `DNS error ${response.Status}`}` }
   }
-  const txt = Doh.answersOf(response, 16).map((a) => Doh.unquoteTxt(a.data))
-  const spf = txt.filter((r) => /^v=spf1(\s|$)/i.test(r))
+  const txt = Doh.answersOf(response, 16).map((a) => Doh.txtStrings(a.data))
+  const spf = txt.filter((strings) => /^v=spf1(\s|$)/i.test(strings.join("")))
   const note = spf.length > 0 ? null : txt.length > 0 ? `No SPF record among ${txt.length} TXT records` : "No TXT records"
   return { ms, spf, note }
 }
@@ -204,16 +214,20 @@ const walk = async (
   const node = emptyNode(domain, via)
   const issues: Array<Issue> = []
 
-  let record: string
+  // A draft counts as one string, the way it would go into a zone file as typed.
+  let strings: ReadonlyArray<string>
   if (supplied !== undefined) {
-    record = supplied
+    strings = [supplied]
   } else {
     const got = await fetchSpf(domain, resolver)
     node.ms = got.ms
     if (got.note !== null) return { ...node, note: got.note }
     if (got.spf.length > 1) issues.push({ level: "bad", text: `${got.spf.length} SPF records published: a permerror. Keep exactly one.` })
-    record = got.spf[0]!
+    strings = got.spf[0]!
   }
+  issues.push(...txtStringIssues(strings))
+  // RFC 7208 §3.3: the strings join with no separator.
+  const record = strings.join("")
 
   const parsed = parseSpfRecord(record)
   issues.push(...parsed.issues)

@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { txtStrings } from "../src/lib/doh.ts"
+import { txtStringIssues } from "../src/tools/spf-validator.tsx"
 import { startWorker, type TestWorker } from "./helpers.ts"
 
 let worker: TestWorker
@@ -65,6 +67,28 @@ describe("spf-validator", () => {
     expect(body.lookups).toBe(12)
     expect(body.node.terms[10].child.note).toContain("DNS lookup limit exceeded (10)")
     expect(texts(body)).toContain("Too many DNS lookups: 12")
+  })
+
+  it("caps each TXT string at 255, not the joined record", () => {
+    // TransIP's _mailcluster.transip.email: 326 characters in two strings, the split inside an IP.
+    const first = `v=spf1 ${"ip4:192.0.2.0/24 ".repeat(13)}ip4:136.144.136.1`
+    const split = txtStrings(`"${first}" "1 ip4:198.51.100.0/24 ip4:203.0.113.0/24 -all"`)
+    expect(split).toHaveLength(2)
+    expect(split.join("").length).toBeGreaterThan(255)
+    expect(split.join("")).toContain("ip4:136.144.136.11 ")
+    expect(txtStringIssues(split)).toEqual([])
+
+    const long = txtStringIssues([split.join("")])
+    expect(long).toHaveLength(1)
+    expect(long[0]!.text).toMatch(/^The TXT record is \d+ characters, over the 255-character TXT string limit\. Split it into 2 strings\.$/)
+    expect(txtStringIssues(["v=spf1", "a".repeat(256)])[0]!.text).toMatch(/^String 2 of the TXT record is 256 characters/)
+  })
+
+  it("does not flag a published record already split into strings", async () => {
+    const body = await draft("v=spf1 include:_mailcluster.transip.email -all")
+    const child = body.node.terms[0].child
+    expect(child.record.length).toBeGreaterThan(255)
+    expect(texts(body)).not.toContain("TXT string limit")
   })
 
   it("rejects bad input with 400 and names the parameter", async () => {

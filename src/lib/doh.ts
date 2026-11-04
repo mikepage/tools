@@ -76,7 +76,10 @@ export const query = async (name: string, type: string, options: QueryOptions = 
 export const answersOf = (response: DohResponse, typeCode: number): ReadonlyArray<DohAnswer> =>
   (response.Answer ?? []).filter((a) => a.type === typeCode)
 
-/** TXT data arrives as quoted strings: `"part1" "part2"`. */
-export const unquoteTxt = (data: string): string => data.split(/"\s+"/).map((s) => s.replace(/^"|"$/g, "")).join("")
+/** TXT data arrives as quoted strings: `"part1" "part2"`. Each is one character-string of at most 255 bytes. */
+export const txtStrings = (data: string): ReadonlyArray<string> => data.split(/"\s+"/).map((s) => s.replace(/^"|"$/g, ""))
+
+/** The record's strings joined with no separator, as RFC 7208 §3.3 reads them. */
+export const unquoteTxt = (data: string): string => txtStrings(data).join("")
 
 export const noDot = (name: string): string => name.replace(/\.$/, "")
