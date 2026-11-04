@@ -20,6 +20,26 @@ describe("dns-lookup", () => {
     expect(body.records[0].value).toHaveProperty("exchange")
   })
 
+  it("queries Quad9 over DNS-over-TLS and decodes it like the JSON resolvers", async () => {
+    const api = async (q: string) => JSON.parse((await worker.get(`/dns-lookup/api?${q}`)).text)
+    const a = await api("name=cloudflare.com&type=A&resolver=quad9")
+    expect(a).toMatchObject({ resolver: "quad9", statusText: "No error", dnssec: { enabled: true, validated: true } })
+    expect(a.records[0].value).toMatch(/^\d+\.\d+\.\d+\.\d+$/)
+    const mx = await api("name=gmail.com&type=MX&resolver=quad9")
+    expect(mx.records.map((r: { value: { exchange: string } }) => r.value.exchange)).toContain("gmail-smtp-in.l.google.com")
+    const soa = await api("name=cloudflare.com&type=SOA&resolver=quad9")
+    expect(soa.records[0].value).toMatchObject({ mname: "ns3.cloudflare.com", rname: "dns.cloudflare.com" })
+    // cloudflare.com, not a geo-DNS name, so both resolvers see the same records.
+    for (const type of ["TXT", "AAAA", "CAA", "NS"]) {
+      const quad9 = await api(`name=cloudflare.com&type=${type}&resolver=quad9`)
+      const cloudflare = await api(`name=cloudflare.com&type=${type}`)
+      expect(quad9.records.map((r: { value: string }) => r.value).sort(), type).toEqual(
+        cloudflare.records.map((r: { value: string }) => r.value).sort(),
+      )
+    }
+    expect((await api("name=does-not-exist.example.invalid&resolver=quad9")).statusText).toBe("Non-existent domain")
+  })
+
   it("cleans a pasted URL and accepts domain as an alias", async () => {
     const body = JSON.parse((await worker.get(`/dns-lookup/api?domain=${encodeURIComponent("https://www.cloudflare.com/x")}`)).text)
     expect(body.name).toBe("www.cloudflare.com")
@@ -31,7 +51,7 @@ describe("dns-lookup", () => {
   })
 
   it("rejects bad input with 400 and names the parameter", async () => {
-    for (const [q, param] of [["", "name"], ["name=nope", "name"], ["name=example.com&type=AXFR", "type"], ["name=example.com&resolver=quad9", "resolver"], ["name=example.com&dnssec=maybe", "dnssec"]]) {
+    for (const [q, param] of [["", "name"], ["name=nope", "name"], ["name=example.com&type=AXFR", "type"], ["name=example.com&resolver=nope", "resolver"], ["name=example.com&dnssec=maybe", "dnssec"]]) {
       const { status, text } = await worker.get(`/dns-lookup/api?${q}`)
       expect(status, q).toBe(400)
       expect(JSON.parse(text).error, q).toMatch(new RegExp(`^${param}:`))

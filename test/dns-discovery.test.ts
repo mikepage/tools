@@ -16,7 +16,7 @@ const api = async (query: string) => {
 
 describe("dns-discovery", () => {
   it("rejects bad input with 400 and names the parameter", async () => {
-    for (const [q, param] of [["", "domain"], ["domain=nope", "domain"], ["name=nope", "name"], ["domain=example.com&resolver=quad9", "resolver"], ["domain=example.com&ct=maybe", "ct"], ["domain=example.com&dnssec=maybe", "dnssec"]]) {
+    for (const [q, param] of [["", "domain"], ["domain=nope", "domain"], ["name=nope", "name"], ["domain=example.com&resolver=nope", "resolver"], ["domain=example.com&ct=maybe", "ct"], ["domain=example.com&dnssec=maybe", "dnssec"]]) {
       const { status, text } = await worker.get(`/dns-discovery/api?${q}`)
       expect(status, q).toBe(400)
       expect(JSON.parse(text).error, q).toMatch(new RegExp(`^${param}:`))
