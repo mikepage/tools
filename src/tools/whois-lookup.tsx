@@ -257,8 +257,10 @@ const Result = ({ result }: { readonly result: Result }) => {
       ))}
 
       <p class="muted">
-        Port 43 over a raw TCP socket from the Worker{last ? `, last answer from ${last.server}` : ""}. Registrars often show
-        a reseller here that their RDAP leaves out.
+        Port 43 over a raw TCP socket from the Worker{last ? `, last answer from ${last.server}` : ""}. RDAP can name a
+        reseller, but for gTLDs it is optional and only the registrar can publish it; registrars such as registrar.eu show it
+        here and leave it out of RDAP. Since January 2025 ICANN no longer requires gTLD registrars to run port 43, so this
+        works only while they keep it up.
       </p>
     </>
   )

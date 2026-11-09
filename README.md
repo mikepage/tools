@@ -78,6 +78,40 @@ npm run cli -- dmarc-validator google.com --json
 TOOLS_URL=http://localhost:5173 npm run cli -- ip-info
 ```
 
+## RDAP and WHOIS
+
+There are two registration-data tools because the two protocols don't publish
+the same things.
+
+RDAP (`rdap-lookup`) is structured JSON from the registry. It is the one
+ICANN requires: since January 2025 gTLD registries and registrars no longer
+have to run port-43 WHOIS.
+
+WHOIS (`whois-lookup`) is plain text over TCP port 43. It asks
+`whois.iana.org` for the TLD's server, asks that registry, and follows a thin
+registry's (.com, .net) `Registrar WHOIS Server:` referral to the registrar.
+
+The difference that matters is the reseller. RDAP has a `reseller` entity
+role (RFC 9083), but for gTLDs it is optional and the registry never has it:
+only the registrar's own RDAP server can publish it, and most don't.
+
+| Where | Reseller |
+| --- | --- |
+| registrar.eu (Openprovider) port-43 WHOIS | `Reseller:` line |
+| registrar.eu RDAP | not published |
+| Key-Systems (RRPproxy) RDAP | only as text: the Terms of Use notice says "This data is provided by <reseller>" |
+| SIDN (.nl) WHOIS and RDAP | always, by SIDN policy |
+| Verisign (.com registry) | never: a thin registry knows only the registrar |
+
+So `whois-lookup` is the way to find who manages a domain at a registrar
+like registrar.eu, for as long as the registrar keeps port 43 running.
+
+Two limits of running it on Workers: `connect` cannot reach Cloudflare's own
+addresses, so a registrar server behind Cloudflare (`whois.cloudflare.com`)
+fails and the result keeps the registry's data with a warning. And every
+server, including referrals taken from another server's reply, must resolve
+to a public address before the Worker connects.
+
 ## Development
 
 ```sh
