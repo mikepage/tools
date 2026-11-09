@@ -1,7 +1,7 @@
 # tools
 
 Network and email tools at [tools.mikepage.workers.dev](https://tools.mikepage.workers.dev):
-DNS lookup and discovery, DMARC, SPF, RDAP, an SMTP submission test, IPv6,
+DNS lookup and discovery, DMARC, SPF, RDAP, port-43 WHOIS, an SMTP submission test, IPv6,
 browser and IP info, Cloudflare edge and a link scanner.
 
 One Cloudflare Worker, built and deployed with [Void](https://void.cloud).
@@ -23,7 +23,7 @@ in June. The tools still use what the Workers runtime already has:
 | HTTP calls with timeouts | `fetch`, `AbortSignal.timeout` |
 | DNS | DNS over HTTPS, which is `fetch` |
 | HTML parsing | `HTMLRewriter` |
-| SMTP | `connect` from `cloudflare:sockets` |
+| SMTP, WHOIS | `connect` from `cloudflare:sockets` |
 | Crypto | `crypto.subtle`, `crypto.randomUUID` |
 | Formatting | `Intl` |
 | Caching, rate limiting | the Cache API, the rate limiting binding |

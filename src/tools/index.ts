@@ -12,6 +12,7 @@ import { rdapLookup } from "./rdap-lookup.tsx"
 import { smtpSubmissionTest } from "./smtp-submission-test.tsx"
 import { spfValidator } from "./spf-validator.tsx"
 import type { AnyTool } from "./Tool.ts"
+import { whoisLookup } from "./whois-lookup.tsx"
 
 export const tools: ReadonlyArray<AnyTool> = [
   browserinfo,
@@ -25,6 +26,7 @@ export const tools: ReadonlyArray<AnyTool> = [
   rdapLookup,
   smtpSubmissionTest,
   spfValidator,
+  whoisLookup,
 ].sort((a, b) => a.title.localeCompare(b.title))
 
 const bySlug = new Map(tools.map((t) => [t.slug, t]))

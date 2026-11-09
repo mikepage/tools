@@ -19,7 +19,7 @@ describe("app", () => {
   })
 
   it("serves the catalog with every tool's parameters", () => {
-    expect(tools).toHaveLength(11)
+    expect(tools).toHaveLength(12)
     for (const tool of tools) expect(tool.params, tool.slug).toBeTypeOf("object")
   })
 
