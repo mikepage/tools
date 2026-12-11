@@ -9,6 +9,7 @@ import { externalLinkScanner } from "./external-link-scanner.tsx"
 import { ipInfo } from "./ip-info.tsx"
 import { ipv6Utils } from "./ipv6-utils.tsx"
 import { rdapLookup } from "./rdap-lookup.tsx"
+import { siteCheck } from "./site-check.tsx"
 import { smtpSubmissionTest } from "./smtp-submission-test.tsx"
 import { spfValidator } from "./spf-validator.tsx"
 import type { AnyTool } from "./Tool.ts"
@@ -24,6 +25,7 @@ export const tools: ReadonlyArray<AnyTool> = [
   ipInfo,
   ipv6Utils,
   rdapLookup,
+  siteCheck,
   smtpSubmissionTest,
   spfValidator,
   whoisLookup,

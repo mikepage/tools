@@ -2,7 +2,8 @@
 
 Network and email tools at [tools.mikepage.workers.dev](https://tools.mikepage.workers.dev):
 DNS lookup and discovery, DMARC, SPF, RDAP, port-43 WHOIS, an SMTP submission test, IPv6,
-browser and IP info, Cloudflare edge and a link scanner.
+browser and IP info, Cloudflare edge, a link scanner and a site check (down for everyone
+or just for you?).
 
 One Cloudflare Worker, built and deployed with [Void](https://void.cloud).
 Every tool is a server-rendered page and a JSON API. The tools themselves
