@@ -1,0 +1,45 @@
+# Weekly update PRs on Monday morning. This repo has no CI yet: run the checks
+# by hand before merging one.
+# Void and the packages that must match its version come as one PR, the other
+# minor and patch updates as a second, and each major on its own. A release is
+# a week old before it gets a PR.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps)
+    groups:
+      void:
+        patterns:
+          - void
+          - "@void/*"
+          - cf
+          - better-auth
+          - "@better-auth/*"
+          - hono
+        update-types:
+          - minor
+          - patch
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Follows the Node version Workers run on.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
