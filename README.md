@@ -126,7 +126,7 @@ npm install
 npm run dev      # vite dev with Void on http://localhost:5173
 npm test         # builds the app, then vitest with the Worker in workerd
 npm run check    # tsc
-npm run deploy   # void deploy
+npm run deploy   # void deploy, to the Cloudflare account of the folder's cf profile
 ```
 
 Tests build the app with Vite first, then start the built Worker with
