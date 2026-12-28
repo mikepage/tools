@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "deploy": "void deploy",
+    "deploy": "void deploy --platform cloudflare",
     "check": "tsc --noEmit && tsc --noEmit -p cli",
     "test": "vitest run",
     "cli": "node cli/tools.ts",
