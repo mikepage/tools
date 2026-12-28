@@ -2,7 +2,8 @@
 // link, script, iframe and form target, grouped by destination domain, with
 // the domains that look like injected spam flagged.
 
-import { Field, Status, Summary, Table } from "../app/ui.tsx"
+import { Text } from "@cloudflare/kumo/components/text"
+import { Code, Field, Link, List, Muted, Note, Section, Status, Summary, Table } from "../app/ui.tsx"
 import { optional } from "../lib/params.ts"
 import * as Tool from "./Tool.ts"
 
@@ -461,27 +462,26 @@ const DomainSection = ({ group, site }: { readonly group: DomainGroup; readonly 
   const targets = targetsOf(group.refs)
   const shown = targets.slice(0, ROWS_PER_DOMAIN)
   return (
-    <>
-      <h3 id={anchor(group.domain)}>{group.domain}</h3>
+    <Section title={group.domain} id={anchor(group.domain)}>
       {group.reasons.length > 0
-        ? <ul class="plain">{group.reasons.map((r) => <li><Status level="warn">{r}</Status></li>)}</ul>
+        ? <List items={group.reasons.map((r) => <Status level="warn">{r}</Status>)} />
         : null}
-      <p class="muted">
+      <Note>
         {plural(group.hosts.length, "host")}: {group.hosts.join(", ")} · on {plural(group.pages.length, "page")}
-      </p>
+      </Note>
       <Table
         head={["Target", "Kind", "Pages", "Text"]}
         rows={shown.map((t) => [
-          <a href={t.url} rel="nofollow noreferrer"><code>{t.url}</code></a>,
+          <Link href={t.url} rel="nofollow noreferrer" className="inline"><Code>{t.url}</Code></Link>,
           t.kind === "link" && t.nofollow ? "link (nofollow)" : t.kind,
-          t.pages.size === 1 ? <code>{pathOf([...t.pages][0]!, site)}</code> : t.pages.size,
-          t.text ? t.text : <span class="muted">none</span>,
+          t.pages.size === 1 ? <Code>{pathOf([...t.pages][0]!, site)}</Code> : t.pages.size,
+          t.text ? t.text : <Muted>none</Muted>,
         ])}
       />
       {targets.length > shown.length
-        ? <p class="muted">And {plural(targets.length - shown.length, "more target")}; the JSON has all of them.</p>
+        ? <Note>And {plural(targets.length - shown.length, "more target")}; the JSON has all of them.</Note>
         : null}
-    </>
+    </Section>
   )
 }
 
@@ -500,40 +500,40 @@ const Result = ({ result }: { readonly result: Result }) => {
           ["Time", `${seconds(result)} s`],
         ]}
       />
-      <p>
+      <Section>
         {result.domains.length === 0
           ? <Status level="ok">No external links, scripts, iframes or forms found.</Status>
           : result.suspiciousDomains > 0
           ? <Status level="warn">{plural(result.suspiciousDomains, "domain")} {result.suspiciousDomains === 1 ? "looks" : "look"} suspicious.</Status>
           : <Status level="ok">No suspicious domains among {plural(result.domains.length, "external domain")}.</Status>}
-      </p>
+      </Section>
       {result.domains.length > 0
         ? (
           <>
-            <h2>External domains</h2>
-            <Table
-              head={["Domain", "References", "Pages", ""]}
-              rows={result.domains.map((d) => [
-                <a href={`#${anchor(d.domain)}`}>{d.domain}</a>,
-                kinds(d.refs),
-                d.pages.length,
-                d.suspicious ? <Status level="warn">suspicious</Status> : null,
-              ])}
-            />
-            <h2>By domain</h2>
-            {result.domains.map((group) => <DomainSection group={group} site={result.site} />)}
+            <Section title="External domains">
+              <Table
+                head={["Domain", "References", "Pages", ""]}
+                rows={result.domains.map((d) => [
+                  <Link href={`#${anchor(d.domain)}`}>{d.domain}</Link>,
+                  kinds(d.refs),
+                  d.pages.length,
+                  d.suspicious ? <Status level="warn">suspicious</Status> : null,
+                ])}
+              />
+            </Section>
+            <Text as="h2" variant="heading">By domain</Text>
+            {result.domains.map((group) => <DomainSection key={group.domain} group={group} site={result.site} />)}
           </>
         )
         : null}
       {failed.length > 0
         ? (
-          <>
-            <h2>Pages with errors</h2>
+          <Section title="Pages with errors">
             <Table
               head={["Page", "Error"]}
-              rows={failed.map((p) => [<code>{pathOf(p.url, result.site)}</code>, p.errors.join(", ")])}
+              rows={failed.map((p) => [<Code>{pathOf(p.url, result.site)}</Code>, p.errors.join(", ")])}
             />
-          </>
+          </Section>
         )
         : null}
     </>

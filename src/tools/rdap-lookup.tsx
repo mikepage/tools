@@ -3,7 +3,7 @@
 // bundled copy of the IANA bootstrap registry.
 
 import bootstrap from "../data/rdap-bootstrap.json" with { type: "json" }
-import { Check, Field, KeyValue, Status, Summary, Table } from "../app/ui.tsx"
+import { Code, Field, KeyValue, Lines, List, Muted, Note, Section, Status, Summary, Table } from "../app/ui.tsx"
 import { domainParam } from "../lib/domain.ts"
 import { isArrayOf, isRecord, since } from "../lib/http.ts"
 import { flag } from "../lib/params.ts"
@@ -259,7 +259,7 @@ const describeStatus = (s: string): string | undefined => STATUS_WORDS[s.replace
 
 const Expiry = ({ days }: { readonly days: number | null }) =>
   days === null
-    ? <span class="muted">not published</span>
+    ? <Muted>not published</Muted>
     : days < 0
     ? <Status level="bad">expired {-days} days ago</Status>
     : days <= 30
@@ -278,63 +278,66 @@ const Result = ({ result }: { readonly result: Result }) => {
           ["Time", `${result.queryTimeMs} ms`],
         ]}
       />
-      <KeyValue
-        rows={[
-          ["Domain", <code>{result.domain}</code>],
-          ["Registrar", result.registrar ? [result.registrar, result.ianaId ? <span class="muted"> · IANA ID {result.ianaId}</span> : null] : "unknown"],
-          ["Registered", day(e.registration)],
-          ["Expires", [day(e.expiration), e.expiration ? " " : null, <Expiry days={result.expiresInDays} />]],
-          ["Last changed", day(e.lastChanged)],
-          ["Registry handle", result.handle ? <code>{result.handle}</code> : null],
-        ]}
-      />
+      <Section title="Registration">
+        <KeyValue
+          rows={[
+            ["Domain", <Code>{result.domain}</Code>],
+            ["Registrar", result.registrar ? <>{result.registrar}{result.ianaId ? <Muted> · IANA ID {result.ianaId}</Muted> : null}</> : "unknown"],
+            ["Registered", day(e.registration)],
+            ["Expires", <>{day(e.expiration)}{e.expiration ? " " : null}<Expiry days={result.expiresInDays} /></>],
+            ["Last changed", day(e.lastChanged)],
+            ["Registry handle", result.handle ? <Code>{result.handle}</Code> : null],
+          ]}
+        />
+      </Section>
 
-      <h3>Status</h3>
-      {result.status.length === 0
-        ? <p class="muted">No status published.</p>
-        : (
-          <ul class="plain">
-            {result.status.map((s) => {
-              const words = describeStatus(s)
-              return <li><code>{s}</code>{words && words !== s ? <span class="muted"> · {words}</span> : null}</li>
-            })}
-          </ul>
-        )}
+      <Section title="Status">
+        {result.status.length === 0
+          ? <Note>No status published.</Note>
+          : (
+            <List
+              items={result.status.map((s) => {
+                const words = describeStatus(s)
+                return <><Code>{s}</Code>{words && words !== s ? <Muted> · {words}</Muted> : null}</>
+              })}
+            />
+          )}
+      </Section>
 
-      <h3>Nameservers</h3>
-      {result.nameservers.length === 0
-        ? <p class="muted">No nameservers delegated.</p>
-        : (
-          <Table
-            head={["Nameserver", "Glue"]}
-            rows={result.nameservers.map((ns) => [
-              <code>{ns.name}</code>,
-              ns.ipv4.length + ns.ipv6.length === 0
-                ? <span class="muted">none</span>
-                : [...ns.ipv4, ...ns.ipv6].map((ip, i) => [i > 0 ? <br /> : null, <code>{ip}</code>]),
-            ])}
-          />
-        )}
+      <Section title="Nameservers">
+        {result.nameservers.length === 0
+          ? <Note>No nameservers delegated.</Note>
+          : (
+            <Table
+              head={["Nameserver", "Glue"]}
+              rows={result.nameservers.map((ns) => [
+                <Code>{ns.name}</Code>,
+                ns.ipv4.length + ns.ipv6.length === 0
+                  ? <Muted>none</Muted>
+                  : <Lines items={[...ns.ipv4, ...ns.ipv6]} />,
+              ])}
+            />
+          )}
+      </Section>
 
-      <h3>DNSSEC</h3>
-      <p>
+      <Section title="DNSSEC">
         {result.dnssec.delegationSigned
           ? <Status level="ok">Delegation signed: the registry publishes a DS record.</Status>
           : <Status level="warn">Not signed: the registry has no DS record for this domain.</Status>}
-      </p>
-      {result.dnssec.dsData.length > 0
-        ? (
-          <Table
-            head={["Key tag", "Algorithm", "Digest type", "Digest"]}
-            rows={result.dnssec.dsData.map((ds) => [ds.keyTag, ds.algorithm, ds.digestType, <code>{ds.digest}</code>])}
-          />
-        )
-        : null}
+        {result.dnssec.dsData.length > 0
+          ? (
+            <Table
+              head={["Key tag", "Algorithm", "Digest type", "Digest"]}
+              rows={result.dnssec.dsData.map((ds) => [ds.keyTag, ds.algorithm, ds.digestType, <Code>{ds.digest}</Code>])}
+            />
+          )
+          : null}
+      </Section>
 
-      <p class="muted">
-        From <code>{result.rdapServer}</code>
+      <Note>
+        From <Code>{result.rdapServer}</Code>
         {e.lastUpdateOfRdapDatabase ? `, data as of ${e.lastUpdateOfRdapDatabase.replace("T", " ").replace(/\.\d+/, "")}` : ""}.
-      </p>
+      </Note>
     </>
   )
 }

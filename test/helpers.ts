@@ -1,15 +1,11 @@
-// Runs Workers inside workerd for tests, through Wrangler's test harness.
-// `startWorker()` serves the built Void app from dist/ssr (test/build.ts
-// builds it); `startWorker({ module, export })` serves one tool on its own,
-// behind `makeHandler`.
+// Runs the built Void app inside workerd for tests, through Wrangler's test
+// harness. test/build.ts builds it into dist/ first.
 
-import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createTestHarness } from "wrangler"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const OUT = join(ROOT, ".test-build")
 
 export interface TestWorker {
   /** Sends a GET and returns status, headers and body text. */
@@ -20,24 +16,8 @@ export interface TestWorker {
   readonly dispose: () => Promise<void>
 }
 
-export const startWorker = async (tool?: { readonly module: string; readonly export: string }): Promise<TestWorker> => {
-  let configPath = join(ROOT, "dist/ssr/wrangler.json")
-  if (tool) {
-    mkdirSync(OUT, { recursive: true })
-    const entry = join(OUT, `${tool.export}.entry.ts`)
-    writeFileSync(
-      entry,
-      [
-        `import { makeHandler } from ${JSON.stringify(join(ROOT, "src/app/handler.ts"))}`,
-        `import { ${tool.export} as tool } from ${JSON.stringify(join(ROOT, tool.module))}`,
-        `const handle = makeHandler([tool])`,
-        `export default { fetch: (request: Request) => handle(request) }`,
-      ].join("\n"),
-    )
-    configPath = join(OUT, `${tool.export}.wrangler.jsonc`)
-    writeFileSync(configPath, JSON.stringify({ name: `test-${tool.export.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, main: entry, compatibility_date: "2026-09-30" }))
-  }
-  const harness = createTestHarness({ root: ROOT, workers: [{ configPath }] })
+export const startWorker = async (): Promise<TestWorker> => {
+  const harness = createTestHarness({ root: ROOT, workers: [{ configPath: join(ROOT, "dist/ssr/wrangler.json") }] })
   await harness.listen()
   return {
     get: async (path, init = {}) => {
@@ -46,7 +26,9 @@ export const startWorker = async (tool?: { readonly module: string; readonly exp
         ...(init.cf ? { cf: init.cf } : {}),
         redirect: "manual",
       })
-      return { status: response.status, headers: response.headers as unknown as Headers, text: await response.text() }
+      // React separates neighbouring pieces of text with empty comments; a reader doesn't see them.
+      const text = (await response.text()).replaceAll("<!-- -->", "")
+      return { status: response.status, headers: response.headers as unknown as Headers, text }
     },
     dispose: () => harness.close(),
   }

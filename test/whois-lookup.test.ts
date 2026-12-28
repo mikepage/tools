@@ -34,7 +34,7 @@ describe("whois parser", () => {
 
 let worker: TestWorker
 beforeAll(async () => {
-  worker = await startWorker({ module: "src/tools/whois-lookup.tsx", export: "whoisLookup" })
+  worker = await startWorker()
 })
 afterAll(() => worker?.dispose())
 

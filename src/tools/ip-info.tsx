@@ -2,7 +2,7 @@
 // `request.cf`. No geo-IP database, no upstream call. CORS-enabled JSON, so
 // it can stand in for ipinfo.io or ip-api.
 
-import { Field, KeyValue, Summary } from "../app/ui.tsx"
+import { Field, KeyValue, Link, Note, Section, Summary } from "../app/ui.tsx"
 import * as CfData from "../lib/ip-info-cf.ts"
 import { optional } from "../lib/params.ts"
 import * as Tool from "./Tool.ts"
@@ -117,43 +117,44 @@ const place = (info: IpInfo): string | undefined => {
 }
 
 const mapLink = (loc: string) => (
-  <a href={`https://www.openstreetmap.org/?mlat=${loc.split(",")[0]}&mlon=${loc.split(",")[1]}&zoom=10`}>{loc}</a>
+  <Link href={`https://www.openstreetmap.org/?mlat=${loc.split(",")[0]}&mlon=${loc.split(",")[1]}&zoom=10`}>{loc}</Link>
 )
 
 const Result = ({ result }: { readonly result: IpInfo }) => {
   const where = place(result)
   return (
     <>
-      {result.ip !== undefined
-        ? <h2 class="mono break">{result.ip}</h2>
-        : "ip" in result
-        ? <p class="muted">No client IP on this request. Cloudflare adds it at the edge.</p>
-        : null}
       <Summary
         items={[
+          ...(result.ip !== undefined ? [["IP address", result.ip] as const] : []),
           ...(result.version !== undefined ? [["Version", `IPv${result.version}`] as const] : []),
           ...(where !== undefined ? [["Location", where] as const] : []),
           ...(result.org !== undefined ? [["Network", result.org] as const] : []),
         ]}
       />
-      <KeyValue
-        rows={[
-          ["City", result.city],
-          ["Region", result.region && result.regionCode ? `${result.region} (${result.regionCode})` : result.region],
-          ["Country", result.country ? `${CfData.countryName(result.country)} (${result.country})` : undefined],
-          ["Continent", result.continent],
-          ["EU", "isEU" in result && result.country !== undefined ? (result.isEU ? "yes" : "no") : undefined],
-          ["Postal code", result.postal],
-          ["Metro code", result.metroCode],
-          ["Coordinates", result.loc ? mapLink(result.loc) : undefined],
-          ["Timezone", result.timezone],
-          ["Network", result.org],
-          ["Cloudflare colo", result.colo ? <a href={`/cloudflare-edge?colo=${result.colo}`}>{result.colo}</a> : undefined],
-        ]}
-      />
-      {result.ip !== undefined && result.country === undefined && result.city === undefined
-        ? <p class="muted">No location data: Cloudflare's request.cf is only there at the edge.</p>
-        : null}
+      <Section title="Details">
+        {result.ip === undefined && "ip" in result
+          ? <Note>No client IP on this request. Cloudflare adds it at the edge.</Note>
+          : null}
+        <KeyValue
+          rows={[
+            ["City", result.city],
+            ["Region", result.region && result.regionCode ? `${result.region} (${result.regionCode})` : result.region],
+            ["Country", result.country ? `${CfData.countryName(result.country)} (${result.country})` : undefined],
+            ["Continent", result.continent],
+            ["EU", "isEU" in result && result.country !== undefined ? (result.isEU ? "yes" : "no") : undefined],
+            ["Postal code", result.postal],
+            ["Metro code", result.metroCode],
+            ["Coordinates", result.loc ? mapLink(result.loc) : undefined],
+            ["Timezone", result.timezone],
+            ["Network", result.org],
+            ["Cloudflare colo", result.colo ? <Link href={`/cloudflare-edge?colo=${result.colo}`}>{result.colo}</Link> : undefined],
+          ]}
+        />
+        {result.ip !== undefined && result.country === undefined && result.city === undefined
+          ? <Note>No location data: Cloudflare's request.cf is only there at the edge.</Note>
+          : null}
+      </Section>
     </>
   )
 }

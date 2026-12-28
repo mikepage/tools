@@ -1,8 +1,8 @@
 // SPF validator: a domain's SPF record, every include and redirect walked into
 // a tree, DNS lookups counted against RFC 7208's limit of 10.
 
-import type { Html } from "../jsx/jsx-runtime.ts"
-import { Field, type Level, Select, Status, Summary } from "../app/ui.tsx"
+import type { ReactNode } from "react"
+import { Code, Field, type Level, List, Muted, Pre, Section, Select, Status, Summary } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { domainParam, isDomain } from "../lib/domain.ts"
 import { since } from "../lib/http.ts"
@@ -344,10 +344,10 @@ export const describeTerm = (t: Term): string => {
 }
 
 /** The all-term of the root record, as an answer to "what happens to other senders?" */
-const AllVerdict = ({ node }: { readonly node: Node }): Html | null => {
+const AllVerdict = ({ node }: { readonly node: Node }) => {
   const all = node.terms.find((t) => !t.modifier && t.type === "all")
   const redirect = node.terms.find((t) => t.type === "redirect" && t.child)
-  if (!all && redirect) return <Status level="ok">Defers to the record of <code>{redirect.value}</code>.</Status>
+  if (!all && redirect) return <Status level="ok">Defers to the record of <Code>{redirect.value}</Code>.</Status>
   if (!all) return <Status level="warn">No "all" at the end: mail from other servers gets a neutral result.</Status>
   switch (all.qualifier) {
     case "-":
@@ -362,24 +362,24 @@ const AllVerdict = ({ node }: { readonly node: Node }): Html | null => {
 }
 
 const Lookup = ({ n }: { readonly n: number }) => (
-  <span class={n > MAX_LOOKUPS ? "bad" : "muted"}> · lookup {n}/{MAX_LOOKUPS}</span>
+  <span className={n > MAX_LOOKUPS ? "text-kumo-danger" : "text-kumo-subtle"}> · lookup {n}/{MAX_LOOKUPS}</span>
 )
 
-const TreeNode = ({ node }: { readonly node: Node }): Html => (
+const TreeNode = ({ node }: { readonly node: Node }): ReactNode => (
   <>
-    <code>
+    <Code>
       <b>{node.domain}</b>
-    </code>
-    {node.ms > 0 ? <span class="muted"> · {node.ms} ms</span> : null}
+    </Code>
+    {node.ms > 0 ? <Muted> · {node.ms} ms</Muted> : null}
     {node.note ? <> <Status level="bad">{node.note}</Status></> : null}
     {node.terms.length > 0
       ? (
-        <ul class="tree">
-          {node.terms.map((t) => (
-            <li>
-              <code>{t.raw}</code> <span class="muted">{describeTerm(t)}</span>
+        <ul className="mt-2 flex flex-col gap-2 border-l border-kumo-line pl-4">
+          {node.terms.map((t, i) => (
+            <li key={i}>
+              <Code>{t.raw}</Code> <Muted>{describeTerm(t)}</Muted>
               {t.lookup !== null ? <Lookup n={t.lookup} /> : null}
-              {t.child ? <ul class="tree"><li><TreeNode node={t.child} /></li></ul> : null}
+              {t.child ? <div className="mt-2 pl-4"><TreeNode node={t.child} /></div> : null}
             </li>
           ))}
         </ul>
@@ -404,30 +404,29 @@ const Result = ({ result }: { readonly result: Result }) => {
         ]}
       />
       {node.record === null
-        ? <p><Status level="bad">{node.note ?? "No SPF record."}</Status></p>
+        ? <Section><Status level="bad">{node.note ?? "No SPF record."}</Status></Section>
         : (
           <>
-            <pre class="block">{node.record}</pre>
-            <ul class="plain">
-              <li><AllVerdict node={node} /></li>
-              <li>
-                <Status level={budget}>
-                  {lookups} of {MAX_LOOKUPS} allowed DNS lookups used
-                  {lookups > MAX_LOOKUPS ? ". Receivers return permerror; flatten your includes." : "."}
-                </Status>
-              </li>
-              {result.issues.filter((i) => !i.text.startsWith(TOO_MANY)).map((i) => (
-                <li>
-                  <Status level={i.level}>
-                    {i.domain === result.domain ? null : <><code>{i.domain}</code>: </>}
-                    {i.text}
-                  </Status>
-                </li>
-              ))}
-              {blocking ? null : <li><Status level="ok">No blocking problems found.</Status></li>}
-            </ul>
-            <h3>Include tree</h3>
-            <TreeNode node={node} />
+            <Section title="Record"><Pre>{node.record}</Pre></Section>
+            <Section title="Checks">
+              <List
+                items={[
+                  <AllVerdict node={node} />,
+                  <Status level={budget}>
+                    {lookups} of {MAX_LOOKUPS} allowed DNS lookups used
+                    {lookups > MAX_LOOKUPS ? ". Receivers return permerror; flatten your includes." : "."}
+                  </Status>,
+                  ...result.issues.filter((i) => !i.text.startsWith(TOO_MANY)).map((i) => (
+                    <Status level={i.level}>
+                      {i.domain === result.domain ? null : <><Code>{i.domain}</Code>: </>}
+                      {i.text}
+                    </Status>
+                  )),
+                  ...(blocking ? [] : [<Status level="ok">No blocking problems found.</Status>]),
+                ]}
+              />
+            </Section>
+            <Section title="Include tree"><div><TreeNode node={node} /></div></Section>
           </>
         )}
     </>

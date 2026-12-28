@@ -1,6 +1,6 @@
 // DNS lookup: one record type for a name, over DNS-over-HTTPS.
 
-import { Check, Field, KeyValue, Select, Status, Summary, Table } from "../app/ui.tsx"
+import { Check, Code, Field, KeyValue, Note, Section, Select, Status, Summary, Table } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { domainParam } from "../lib/domain.ts"
 import { flag, oneOf } from "../lib/params.ts"
@@ -136,7 +136,7 @@ const Form = ({ query }: { readonly query: Tool.Query }) => (
 const ttl = (seconds: number) => (seconds >= 3600 ? `${Math.round(seconds / 360) / 10} h` : seconds >= 60 ? `${Math.round(seconds / 60)} min` : `${seconds} s`)
 
 const Records = ({ result }: { readonly result: Result }) => {
-  if (result.records.length === 0) return <p class="muted">No {result.type} records.</p>
+  if (result.records.length === 0) return <Note>No {result.type} records.</Note>
   switch (result.type) {
     case "MX":
       return (
@@ -144,7 +144,7 @@ const Records = ({ result }: { readonly result: Result }) => {
           head={["Priority", "Mail server", "TTL"]}
           rows={[...result.records].sort((a, b) => (a.value as Mx).preference - (b.value as Mx).preference).map((r) => {
             const mx = r.value as Mx
-            return [mx.preference, <code>{mx.exchange}</code>, ttl(r.ttl)]
+            return [mx.preference, <Code>{mx.exchange}</Code>, ttl(r.ttl)]
           })}
         />
       )
@@ -153,8 +153,8 @@ const Records = ({ result }: { readonly result: Result }) => {
       return (
         <KeyValue
           rows={[
-            ["Primary server", <code>{soa.mname}</code>],
-            ["Contact", <code>{soa.rname}</code>],
+            ["Primary server", <Code>{soa.mname}</Code>],
+            ["Contact", <Code>{soa.rname}</Code>],
             ["Serial", soa.serial],
             ["Refresh", ttl(soa.refresh)],
             ["Retry", ttl(soa.retry)],
@@ -165,7 +165,7 @@ const Records = ({ result }: { readonly result: Result }) => {
       )
     }
     default:
-      return <Table head={["Value", "TTL"]} rows={result.records.map((r) => [<code>{String(r.value)}</code>, ttl(r.ttl)])} />
+      return <Table head={["Value", "TTL"]} rows={result.records.map((r) => [<Code>{String(r.value)}</Code>, ttl(r.ttl)])} />
   }
 }
 
@@ -179,9 +179,9 @@ const Result = ({ result }: { readonly result: Result }) => (
         ["Time", `${result.queryTime} ms`],
       ]}
     />
-    {result.status !== 0
-      ? <p><Status level="bad">{result.statusText}</Status></p>
-      : <Records result={result} />}
+    <Section title={`${result.type} records of ${result.name}`}>
+      {result.status !== 0 ? <Status level="bad">{result.statusText}</Status> : <Records result={result} />}
+    </Section>
   </>
 )
 

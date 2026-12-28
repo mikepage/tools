@@ -4,7 +4,7 @@
 // what their RDAP leaves out, such as the reseller.
 
 import { connect } from "cloudflare:sockets"
-import { Field, KeyValue, Status, Summary, Table } from "../app/ui.tsx"
+import { Code, Field, KeyValue, Lines, Muted, Note, Pre, Section, Status, Summary, Table } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { domainParam, isDomain } from "../lib/domain.ts"
 import { since } from "../lib/http.ts"
@@ -227,41 +227,43 @@ const Result = ({ result }: { readonly result: Result }) => {
           ["Time", `${result.hops.reduce((t, h) => t + h.queryTimeMs, 0)} ms`],
         ]}
       />
-      {result.warning ? <p><Status level="warn">{result.warning}</Status></p> : null}
-      <KeyValue
-        rows={[
-          ["Domain", <code>{result.domain}</code>],
-          ["Registrar", result.registrar],
-          ["Reseller", result.reseller ?? <span class="muted">not published</span>],
-          ["Created", result.created],
-          ["Updated", result.updated],
-          ["Expires", result.expires],
-          ["DNSSEC", result.dnssec],
-          ["Status", result.status.length ? result.status.map((s, i) => [i > 0 ? <br /> : null, <code>{s.split(" ")[0]}</code>]) : null],
-          ["Nameservers", result.nameservers.length ? result.nameservers.map((n, i) => [i > 0 ? <br /> : null, <code>{n}</code>]) : null],
-        ]}
-      />
+      {result.warning ? <Section><Status level="warn">{result.warning}</Status></Section> : null}
+      <Section title="Registration">
+        <KeyValue
+          rows={[
+            ["Domain", <Code>{result.domain}</Code>],
+            ["Registrar", result.registrar],
+            ["Reseller", result.reseller ?? <Muted>not published</Muted>],
+            ["Created", result.created],
+            ["Updated", result.updated],
+            ["Expires", result.expires],
+            ["DNSSEC", result.dnssec],
+            ["Status", result.status.length ? <Lines items={result.status.map((s) => s.split(" ")[0]!)} /> : null],
+            ["Nameservers", result.nameservers.length ? <Lines items={result.nameservers} /> : null],
+          ]}
+        />
+      </Section>
 
-      <h3>Servers asked</h3>
-      <Table
-        head={["Role", "Server", "Query", "Fields", "ms"]}
-        rows={result.hops.map((h) => [ROLE[h.role], <code>{h.server}</code>, <code>{h.query}</code>, h.fields.length, h.queryTimeMs])}
-      />
+      <Section title="Servers asked">
+        <Table
+          head={["Role", "Server", "Query", "Fields", "ms"]}
+          rows={result.hops.map((h) => [ROLE[h.role], <Code>{h.server}</Code>, <Code>{h.query}</Code>, h.fields.length, h.queryTimeMs])}
+        />
+      </Section>
 
       {result.hops.filter((h) => h.role !== "iana").reverse().map((h) => (
-        <>
-          <h3>{ROLE[h.role]} reply · <code>{h.server}</code></h3>
-          <pre class="block">{h.text.trim()}</pre>
-          {h.truncated ? <p class="muted">Cut off at {MAX_BYTES / 1024} KB.</p> : null}
-        </>
+        <Section key={h.role} title={<>{ROLE[h.role]} reply · <Code>{h.server}</Code></>}>
+          <Pre>{h.text.trim()}</Pre>
+          {h.truncated ? <Note>Cut off at {MAX_BYTES / 1024} KB.</Note> : null}
+        </Section>
       ))}
 
-      <p class="muted">
+      <Note>
         Port 43 over a raw TCP socket from the Worker{last ? `, last answer from ${last.server}` : ""}. RDAP can name a
         reseller, but for gTLDs it is optional and only the registrar can publish it; registrars such as registrar.eu show it
         here and leave it out of RDAP. Since January 2025 ICANN no longer requires gTLD registrars to run port 43, so this
         works only while they keep it up.
-      </p>
+      </Note>
     </>
   )
 }

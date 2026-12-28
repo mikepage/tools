@@ -1,7 +1,7 @@
 // DMARC validator: a domain's _dmarc TXT record, checked for common mistakes,
 // with every tag explained.
 
-import { Field, type Level, Select, Status, Summary, Table } from "../app/ui.tsx"
+import { Code, Field, type Level, List, Pre, Section, Select, Status, Summary, Table } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { cleanDomain, isDomain } from "../lib/domain.ts"
 import { oneOf, required } from "../lib/params.ts"
@@ -202,28 +202,26 @@ const policyLevel = (policy: string): Level => (policy === "reject" || policy ==
 
 /** The verdict in one line: what happens to spoofed mail. */
 const Verdict = ({ result }: { readonly result: Result }) => {
-  if (result.dnsError) return <p><Status level="bad">DNS lookup failed: {result.dnsError}.</Status></p>
+  if (result.dnsError) return <Status level="bad">DNS lookup failed: {result.dnsError}.</Status>
   if (result.policy === null) {
     return (
-      <p>
-        <Status level="bad">
-          No DMARC record at <code>_dmarc.{result.domain}</code>. Anyone can send mail as this domain unnoticed.
-        </Status>
-      </p>
+      <Status level="bad">
+        No DMARC record at <Code>_dmarc.{result.domain}</Code>. Anyone can send mail as this domain unnoticed.
+      </Status>
     )
   }
-  return <p><Status level={policyLevel(result.policy)}>{result.policyDescription}</Status></p>
+  return <Status level={policyLevel(result.policy)}>{result.policyDescription}</Status>
 }
 
 const Record = ({ record }: { readonly record: DmarcRecord }) => (
   <>
-    <pre class="block">{record.record}</pre>
-    <h3>Checks</h3>
-    <ul class="plain">
-      {record.checks.map((c) => <li><Status level={c.level}>{c.text}</Status></li>)}
-    </ul>
-    <h3>Tags</h3>
-    <Table head={["Tag", "Value", "Meaning"]} rows={record.tags.map((t) => [<code>{t.tag}</code>, <code>{t.value}</code>, t.description])} />
+    <Section title="Record"><Pre>{record.record}</Pre></Section>
+    <Section title="Checks">
+      <List items={record.checks.map((c) => <Status level={c.level}>{c.text}</Status>)} />
+    </Section>
+    <Section title="Tags">
+      <Table head={["Tag", "Value", "Meaning"]} rows={record.tags.map((t) => [<Code>{t.tag}</Code>, <Code>{t.value}</Code>, t.description])} />
+    </Section>
   </>
 )
 
@@ -237,8 +235,8 @@ const Result = ({ result }: { readonly result: Result }) => (
         ["Time", `${result.queryTime} ms`],
       ]}
     />
-    <Verdict result={result} />
-    {result.records.map((r) => <Record record={r} />)}
+    <Section><Verdict result={result} /></Section>
+    {result.records.map((r, i) => <Record key={i} record={r} />)}
   </>
 )
 

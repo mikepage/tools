@@ -4,8 +4,8 @@
 // loads everywhere but not from your own network usually means the host's
 // firewall blocks your IP address.
 
-import { Field, KeyValue, Status, Summary, Table } from "../app/ui.tsx"
-import type { Level } from "../app/ui.tsx"
+import { Text } from "@cloudflare/kumo/components/text"
+import { Code, Field, KeyValue, type Level, Link, Muted, Section, Status, Summary, Table } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { isDomain } from "../lib/domain.ts"
 import { getJson, isRecord, since } from "../lib/http.ts"
@@ -325,7 +325,7 @@ const VERDICTS: Readonly<Record<Verdict, readonly [Level, string]>> = {
 const StateCell = ({ check }: { readonly check: Check }) => {
   const level = LEVELS[check.state]
   const label = check.state === "ok" || check.state === "pending" ? LABELS[check.state] : check.message ?? LABELS[check.state]
-  return level ? <Status level={level}>{label}</Status> : <span class="muted">{label}</span>
+  return level ? <Status level={level}>{label}</Status> : <Muted>{label}</Muted>
 }
 
 const row = (check: Check) => [
@@ -333,35 +333,41 @@ const row = (check: Check) => [
   <StateCell check={check} />,
   check.httpStatus ?? "",
   check.ms !== undefined ? `${check.ms} ms` : "",
-  check.ip ? <code>{check.ip}</code> : "",
+  check.ip ? <Code>{check.ip}</Code> : "",
 ]
 
 const Result = ({ result }: { readonly result: Result }) => {
   const [level, label] = VERDICTS[result.verdict]
   return (
     <>
-      <h2><Status level={level}>{label}</Status></h2>
-      <p>{result.message}</p>
+      <Section>
+        <Text as="h2" variant="heading" size="lg"><Status level={level}>{label}</Status></Text>
+        <p>{result.message}</p>
+      </Section>
       <Summary
         items={[
           ["Up", result.counts.up],
           ["Down", result.counts.down],
           ...(result.counts.pending > 0 ? [["No answer", result.counts.pending] as const] : []),
-          ["URL", <code class="break">{result.url}</code>],
+          ["URL", result.url],
         ]}
       />
-      <Table head={["Location", "Status", "HTTP", "Time", "IP"]} rows={[result.direct, ...result.locations].map(row)} />
-      {result.error ? <p><Status level="warn">{result.error}</Status></p> : null}
-      <KeyValue
-        rows={[
-          ["A", result.dns.a.length > 0 ? <code>{result.dns.a.join(", ")}</code> : "none"],
-          ["AAAA", result.dns.aaaa.length > 0 ? <code>{result.dns.aaaa.join(", ")}</code> : "none"],
-          ["DNS", result.dns.error],
-          ["Redirected to", result.direct.finalUrl ? <code class="break">{result.direct.finalUrl}</code> : undefined],
-          ["Your IP", <a href="/ip-info">IP info</a>],
-          ["Full report", result.report ? <a href={result.report}>check-host.net</a> : undefined],
-        ]}
-      />
+      <Section title="Locations">
+        <Table head={["Location", "Status", "HTTP", "Time", "IP"]} rows={[result.direct, ...result.locations].map(row)} />
+        {result.error ? <Status level="warn">{result.error}</Status> : null}
+      </Section>
+      <Section title="Details">
+        <KeyValue
+          rows={[
+            ["A", result.dns.a.length > 0 ? <Code>{result.dns.a.join(", ")}</Code> : "none"],
+            ["AAAA", result.dns.aaaa.length > 0 ? <Code>{result.dns.aaaa.join(", ")}</Code> : "none"],
+            ["DNS", result.dns.error],
+            ["Redirected to", result.direct.finalUrl ? <Code>{result.direct.finalUrl}</Code> : undefined],
+            ["Your IP", <Link href="/ip-info">IP info</Link>],
+            ["Full report", result.report ? <Link href={result.report}>check-host.net</Link> : undefined],
+          ]}
+        />
+      </Section>
     </>
   )
 }

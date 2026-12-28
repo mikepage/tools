@@ -6,7 +6,7 @@
 // arrive only after a response has asked for them with `Accept-CH`; the app
 // sets that header (CLIENT_HINTS below) on this tool's responses.
 
-import { Check, KeyValue, Status, Summary, Table } from "../app/ui.tsx"
+import { Check, Code, KeyValue, Link, Muted, Note, Section, Status, Summary, Table } from "../app/ui.tsx"
 import * as Ip from "../lib/browserinfo-ip.ts"
 import * as CfData from "../lib/ip-info-cf.ts"
 import { flag } from "../lib/params.ts"
@@ -197,13 +197,13 @@ const Form = ({ query }: { readonly query: Tool.Query }) => (
 const ReverseDns = ({ result, input }: { readonly result: Result; readonly input: Input }) => {
   if (result.ptr !== null) {
     return result.ptr.hostname !== null
-      ? <code>{result.ptr.hostnames.join(", ")}</code>
-      : <span class="muted">no PTR record</span>
+      ? <Code>{result.ptr.hostnames.join(", ")}</Code>
+      : <Muted>no PTR record</Muted>
   }
   if (result.ptrError !== undefined) return <Status level="warn">{result.ptrError}</Status>
   if (result.ip === undefined) return null
-  if (!input.ptr) return <span class="muted">not looked up</span>
-  return <span class="muted">private address, not looked up</span>
+  if (!input.ptr) return <Muted>not looked up</Muted>
+  return <Muted>private address, not looked up</Muted>
 }
 
 const Result = ({ result, input }: { readonly result: Result; readonly input: Input }) => {
@@ -226,22 +226,22 @@ const Result = ({ result, input }: { readonly result: Result; readonly input: In
         ]}
       />
 
-      <h3>Connection</h3>
-      <KeyValue
-        rows={[
-          ["IP address", result.ip !== undefined ? <code>{result.ip}</code> : <span class="muted">not on this request</span>],
-          ["Reverse DNS", <ReverseDns result={result} input={input} />],
-          ["HTTP protocol", cf["httpProtocol"]],
-          ["TLS", cf["tlsVersion"]],
-          ["TLS cipher", cf["tlsCipher"] ? <code>{cf["tlsCipher"]}</code> : undefined],
-          ["Cloudflare colo", cf["colo"] ? <a href={`/cloudflare-edge?colo=${cf["colo"]}`}>{cf["colo"]}</a> : undefined],
-        ]}
-      />
+      <Section title="Connection">
+        <KeyValue
+          rows={[
+            ["IP address", result.ip !== undefined ? <Code>{result.ip}</Code> : <Muted>not on this request</Muted>],
+            ["Reverse DNS", <ReverseDns result={result} input={input} />],
+            ["HTTP protocol", cf["httpProtocol"]],
+            ["TLS", cf["tlsVersion"]],
+            ["TLS cipher", cf["tlsCipher"] ? <Code>{cf["tlsCipher"]}</Code> : undefined],
+            ["Cloudflare colo", cf["colo"] ? <Link href={`/cloudflare-edge?colo=${cf["colo"]}`}>{cf["colo"]}</Link> : undefined],
+          ]}
+        />
+      </Section>
 
       {hasCf
         ? (
-          <>
-            <h3>Location</h3>
+          <Section title="Location">
             <KeyValue
               rows={[
                 ["City", cf["city"]],
@@ -252,19 +252,21 @@ const Result = ({ result, input }: { readonly result: Result; readonly input: In
                 ["Network", network],
               ]}
             />
-          </>
+          </Section>
         )
-        : <p class="muted">No request.cf data. Cloudflare adds it at the edge.</p>}
+        : <Section title="Location"><Note>No request.cf data. Cloudflare adds it at the edge.</Note></Section>}
 
-      <h3>Client Hints</h3>
-      {hintRows.length > 0
-        ? <Table head={["Header", "Value"]} rows={hintRows.map(([k, v]) => [<code>{k}</code>, <code>{v}</code>])} />
-        : <p class="muted">None received. Chromium browsers send them; Firefox and Safari do not.</p>}
+      <Section title="Client Hints">
+        {hintRows.length > 0
+          ? <Table head={["Header", "Value"]} rows={hintRows.map(([k, v]) => [<Code>{k}</Code>, <Code>{v}</Code>])} />
+          : <Note>None received. Chromium browsers send them; Firefox and Safari do not.</Note>}
+      </Section>
 
-      <h3>Headers</h3>
-      {headerRows.length > 0
-        ? <Table head={["Header", "Value"]} rows={headerRows.map(([k, v]) => [<code>{k}</code>, <code>{v}</code>])} />
-        : <p class="muted">None of the usual headers were sent.</p>}
+      <Section title="Headers">
+        {headerRows.length > 0
+          ? <Table head={["Header", "Value"]} rows={headerRows.map(([k, v]) => [<Code>{k}</Code>, <Code>{v}</Code>])} />
+          : <Note>None of the usual headers were sent.</Note>}
+      </Section>
     </>
   )
 }

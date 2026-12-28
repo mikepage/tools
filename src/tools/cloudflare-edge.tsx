@@ -2,7 +2,8 @@
 // how far it is from the visitor. The colo code and the visitor's location
 // come from `request.cf`; the colo's city and coordinates from a bundled list.
 
-import { Field, KeyValue, Status, Summary } from "../app/ui.tsx"
+import { Text } from "@cloudflare/kumo/components/text"
+import { Code, Field, KeyValue, Note, Section, Status, Summary } from "../app/ui.tsx"
 import data from "../data/colos.json" with { type: "json" }
 import * as CfData from "../lib/ip-info-cf.ts"
 import { optional } from "../lib/params.ts"
@@ -137,14 +138,14 @@ const Headline = ({ result }: { readonly result: Result }) => {
   const { colo } = result
   if (colo === null) {
     return result.servedBy !== null
-      ? <p><Status level="warn">Served by {result.servedBy}, which is not in the bundled list.</Status></p>
-      : <p class="muted">No Cloudflare data on this request. It is only there when the request comes through the edge.</p>
+      ? <Section><Status level="warn">Served by {result.servedBy}, which is not in the bundled list.</Status></Section>
+      : <Section><Note>No Cloudflare data on this request. It is only there when the request comes through the edge.</Note></Section>
   }
   const where = `${colo.city}, ${colo.country}`
   return (
-    <h2>
+    <Text as="h2" variant="heading" size="lg">
       {result.serving ? `Served from ${colo.code}: ${where}` : `${colo.code} is in ${where}`}
-    </h2>
+    </Text>
   )
 }
 
@@ -162,24 +163,22 @@ const Result = ({ result }: { readonly result: Result }) => {
       />
       {colo !== null
         ? (
-          <>
-            <h3>Data center</h3>
+          <Section title="Data center">
             <KeyValue
               rows={[
-                ["Code", <code>{colo.code}</code>],
+                ["Code", <Code>{colo.code}</Code>],
                 ["City", colo.city],
                 ["Country", `${colo.country} (${colo.cca2})`],
                 ["Region", colo.region],
                 ["Coordinates", colo.lat !== undefined && colo.lon !== undefined ? `${colo.lat}, ${colo.lon}` : "unknown"],
               ]}
             />
-          </>
+          </Section>
         )
         : null}
       {visitor !== null
         ? (
-          <>
-            <h3>You, according to Cloudflare</h3>
+          <Section title="You, according to Cloudflare">
             <KeyValue
               rows={[
                 ["City", visitor.city],
@@ -189,7 +188,7 @@ const Result = ({ result }: { readonly result: Result }) => {
                 ["Coordinates", visitor.lat !== undefined && visitor.lon !== undefined ? `${visitor.lat}, ${visitor.lon}` : undefined],
               ]}
             />
-          </>
+          </Section>
         )
         : null}
     </>

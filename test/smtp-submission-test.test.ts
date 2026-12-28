@@ -4,7 +4,7 @@ import { startWorker, type TestWorker } from "./helpers.ts"
 
 let worker: TestWorker
 beforeAll(async () => {
-  worker = await startWorker({ module: "src/tools/smtp-submission-test.tsx", export: "smtpSubmissionTest" })
+  worker = await startWorker()
 })
 afterAll(() => worker?.dispose())
 

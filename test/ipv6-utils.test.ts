@@ -3,7 +3,7 @@ import { startWorker, type TestWorker } from "./helpers.ts"
 
 let worker: TestWorker
 beforeAll(async () => {
-  worker = await startWorker({ module: "src/tools/ipv6-utils.tsx", export: "ipv6Utils" })
+  worker = await startWorker()
 })
 afterAll(() => worker?.dispose())
 

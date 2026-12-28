@@ -37,7 +37,7 @@ let worker: TestWorker
 let extractor: Awaited<ReturnType<typeof startExtractor>>
 beforeAll(async () => {
   ;[worker, extractor] = await Promise.all([
-    startWorker({ module: "src/tools/external-link-scanner.tsx", export: "externalLinkScanner" }),
+    startWorker(),
     startExtractor(),
   ])
 })

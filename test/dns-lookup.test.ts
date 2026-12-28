@@ -3,7 +3,7 @@ import { startWorker, type TestWorker } from "./helpers.ts"
 
 let worker: TestWorker
 beforeAll(async () => {
-  worker = await startWorker({ module: "src/tools/dns-lookup.tsx", export: "dnsLookup" })
+  worker = await startWorker()
 })
 afterAll(() => worker?.dispose())
 

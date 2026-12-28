@@ -1,0 +1,8 @@
+@source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+@import "@cloudflare/kumo/styles/tailwind";
+@import "tailwindcss";
+
+/* Kumo's colours use light-dark(), so this makes the pages follow the system setting. */
+:root {
+  color-scheme: light dark;
+}

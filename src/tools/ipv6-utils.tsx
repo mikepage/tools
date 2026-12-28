@@ -1,7 +1,7 @@
 // IPv6 utils: expand and compress an address, work out its network for a
 // prefix length, and check it against a CIDR range. Pure 128-bit BigInt math.
 
-import { Field, KeyValue, Status, Summary } from "../app/ui.tsx"
+import { Code, Field, KeyValue, Section, Status, Summary } from "../app/ui.tsx"
 import { integer, optional } from "../lib/params.ts"
 import * as Tool from "./Tool.ts"
 
@@ -191,13 +191,13 @@ const Count = ({ total }: { readonly total: string }) =>
 
 const Range = ({ result }: { readonly result: Result }) => {
   if (result.cidr === undefined) return null
-  if (result.cidrError !== undefined) return <p><Status level="bad">{result.cidrError}: <code>{result.cidr}</code></Status></p>
+  if (result.cidrError !== undefined) return <Section><Status level="bad">{result.cidrError}: <Code>{result.cidr}</Code></Status></Section>
   return (
-    <p>
+    <Section>
       {result.inRange
-        ? <Status level="ok">Inside <code>{result.cidr}</code></Status>
-        : <Status level="warn">Outside <code>{result.cidr}</code></Status>}
-    </p>
+        ? <Status level="ok">Inside <Code>{result.cidr}</Code></Status>
+        : <Status level="warn">Outside <Code>{result.cidr}</Code></Status>}
+    </Section>
   )
 }
 
@@ -211,22 +211,24 @@ const Result = ({ result, input }: { readonly result: Result; readonly input: In
       ]}
     />
     <Range result={result} />
-    <h3>Address</h3>
-    <KeyValue
-      rows={[
-        ["Compressed", <code>{result.compressedAddress}</code>],
-        ["Expanded", <code>{result.fullAddress}</code>],
-      ]}
-    />
-    <h3>Network /{result.prefixLength}</h3>
-    <KeyValue
-      rows={[
-        ["Network", <code>{result.networkAddress}/{result.prefixLength}</code>],
-        ["First address", <code>{result.firstAddress}</code>],
-        ["Last address", <code>{result.lastAddress}</code>],
-        ["Addresses", <Count total={result.totalAddresses} />],
-      ]}
-    />
+    <Section title="Address">
+      <KeyValue
+        rows={[
+          ["Compressed", <Code>{result.compressedAddress}</Code>],
+          ["Expanded", <Code>{result.fullAddress}</Code>],
+        ]}
+      />
+    </Section>
+    <Section title={`Network /${result.prefixLength}`}>
+      <KeyValue
+        rows={[
+          ["Network", <Code>{result.networkAddress}/{result.prefixLength}</Code>],
+          ["First address", <Code>{result.firstAddress}</Code>],
+          ["Last address", <Code>{result.lastAddress}</Code>],
+          ["Addresses", <Count total={result.totalAddresses} />],
+        ]}
+      />
+    </Section>
   </>
 )
 

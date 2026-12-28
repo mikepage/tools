@@ -24,7 +24,8 @@ describe("app", () => {
   })
 
   it("serves the stylesheet", async () => {
-    const { status, headers } = await worker.get("/styles.css")
+    const href = /<link rel="stylesheet"[^>]* href="([^"]+)"/.exec((await worker.get("/")).text)![1]!
+    const { status, headers } = await worker.get(href)
     expect(status).toBe(200)
     expect(headers.get("content-type")).toContain("text/css")
   })
@@ -41,7 +42,13 @@ describe("app", () => {
     for (const tool of tools) {
       const { status, text } = await worker.get(`/${tool.slug}`)
       expect([200, 400, 502], tool.slug).toContain(status)
-      expect(text, tool.slug).toContain(`<form class="tool" method="get" action="/${tool.slug}">`)
+      expect(text, tool.slug).toMatch(new RegExp(`<form [^>]*action="/${tool.slug}" method="get"`))
+    }
+  })
+
+  it("sends no JavaScript to the browser", async () => {
+    for (const path of ["/", "/dns-lookup", "/nope"]) {
+      expect((await worker.get(path)).text, path).not.toMatch(/<script|modulepreload/)
     }
   })
 

@@ -41,7 +41,7 @@ describe("site-check, offline", () => {
 describe("site-check", () => {
   let worker: TestWorker
   beforeAll(async () => {
-    worker = await startWorker({ module: "src/tools/site-check.tsx", export: "siteCheck" })
+    worker = await startWorker()
   })
   afterAll(() => worker?.dispose())
 

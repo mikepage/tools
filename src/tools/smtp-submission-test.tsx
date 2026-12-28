@@ -3,7 +3,7 @@
 // 465), sends EHLO again and returns the capabilities with the transcript.
 
 import { connect } from "cloudflare:sockets"
-import { Field, type Level, Select, Status, Summary, Table } from "../app/ui.tsx"
+import { Code, Field, type Level, List, Muted, Note, Pre, Section, Select, Status, Summary, Table } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { isDomain } from "../lib/domain.ts"
 import { optional, required } from "../lib/params.ts"
@@ -274,7 +274,7 @@ const Checks = ({ result }: { readonly result: Result }) => {
   const auth = result.capabilities.find((c) => c.toUpperCase().startsWith("AUTH"))
   if (auth) items.push(["ok", `Login offered: ${auth.slice(5).trim() || "AUTH"}.`])
   else if (result.success) items.push(["warn", "No AUTH offered, so clients cannot log in on this port."])
-  return <ul class="plain">{items.map(([level, text]) => <li><Status level={level}>{text}</Status></li>)}</ul>
+  return <Section title="Checks"><List items={items.map(([level, text]) => <Status level={level}>{text}</Status>)} /></Section>
 }
 
 const ARROWS: Record<LogEntry["direction"], string> = { sent: "→", received: "←", info: "·", error: "✕" }
@@ -292,40 +292,34 @@ const Result = ({ result }: { readonly result: Result }) => (
     <Checks result={result} />
     {result.greeting !== undefined
       ? (
-        <>
-          <h3>Banner</h3>
-          <pre class="block">{result.greeting}</pre>
-        </>
+        <Section title="Banner"><Pre>{result.greeting}</Pre></Section>
       )
       : null}
     {result.capabilities.length > 0
       ? (
-        <>
-          <h3>Capabilities{result.tlsUpgraded && result.protocol === "starttls" ? " after TLS" : ""}</h3>
-          <Table head={["Capability", "Meaning"]} rows={result.capabilities.map((c) => [<code>{c}</code>, capabilityMeaning(c)])} />
-        </>
+        <Section title={`Capabilities${result.tlsUpgraded && result.protocol === "starttls" ? " after TLS" : ""}`}>
+          <Table head={["Capability", "Meaning"]} rows={result.capabilities.map((c) => [<Code>{c}</Code>, capabilityMeaning(c)])} />
+        </Section>
       )
       : null}
     {result.plaintextCapabilities
       ? (
-        <>
-          <h3>Capabilities before TLS</h3>
-          <p class="muted">{result.plaintextCapabilities.join(" · ")}</p>
-        </>
+        <Section title="Capabilities before TLS"><Note>{result.plaintextCapabilities.join(" · ")}</Note></Section>
       )
       : null}
-    <h3>Transcript</h3>
-    <Table
-      head={["ms", "", "Line"]}
-      rows={result.logs.map((l) => [
-        l.t,
-        <span class={l.direction === "error" ? "bad" : "muted"}>{ARROWS[l.direction]}</span>,
-        l.direction === "info" ? <span class="muted">{l.message}</span> : <code>{l.message}</code>,
-      ])}
-    />
-    <p class="muted">
+    <Section title="Transcript">
+      <Table
+        head={["ms", "", "Line"]}
+        rows={result.logs.map((l) => [
+          l.t,
+          <span className={l.direction === "error" ? "text-kumo-danger" : "text-kumo-subtle"}>{ARROWS[l.direction]}</span>,
+          l.direction === "info" ? <Muted>{l.message}</Muted> : <Code>{l.message}</Code>,
+        ])}
+      />
+    </Section>
+    <Note>
       Runs over a raw TCP socket from the Worker. Workers cannot open port 25, so this tests submission, not relay.
-    </p>
+    </Note>
   </>
 )
 

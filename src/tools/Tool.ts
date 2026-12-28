@@ -1,9 +1,9 @@
 // The contract every tool implements: a parser for its query string, an
-// async run, and two JSX views. The app turns that into a page at /<slug>
+// async run, and two React views. The app turns that into a page at /<slug>
 // and a JSON API at /<slug>/api; both use the same `parse` and `run`.
-// Plain web platform: no framework, no runtime dependencies.
+// `parse` and `run` use the plain web platform; only the views need a library.
 
-import type { Html } from "../jsx/jsx-runtime.ts"
+import type { ReactNode } from "react"
 
 /** Sections of the overview, in display order. */
 export const CATEGORIES = ["DNS & domains", "Email", "Network", "Web"] as const
@@ -58,8 +58,8 @@ export interface Tool<I, R> {
   /** Run with an empty query too (tools about the visitor, like IP info). */
   readonly autorun?: boolean
   /** The form fields; the app wraps them in a GET form with a submit button. */
-  readonly Form: (props: { readonly query: Query }) => Html
-  readonly Result: (props: { readonly result: R; readonly input: I }) => Html
+  readonly Form: (props: { readonly query: Query }) => ReactNode
+  readonly Result: (props: { readonly result: R; readonly input: I }) => ReactNode
   /** Extra headers on the page and API responses, e.g. `Accept-CH`. */
   readonly responseHeaders?: Readonly<Record<string, string>>
   /** Example queries, shown under an empty form. */

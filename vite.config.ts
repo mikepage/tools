@@ -1,9 +1,9 @@
+import tailwindcss from "@tailwindcss/vite"
+import { voidReact } from "@void/react/plugin"
 import { defineConfig } from "vite"
 import { voidPlugin } from "void"
 
 export default defineConfig({
-  plugins: [voidPlugin()],
+  plugins: [voidPlugin(), voidReact(), tailwindcss()],
   build: { minify: true },
-  // The views use this package's own JSX runtime, which renders HTML strings.
-  oxc: { jsx: { runtime: "automatic", importSource: "@mikepage/tools" } },
 })

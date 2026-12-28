@@ -6,9 +6,10 @@ browser and IP info, Cloudflare edge, a link scanner and a site check (down for 
 or just for you?).
 
 One Cloudflare Worker, built and deployed with [Void](https://void.cloud).
-Every tool is a server-rendered page and a JSON API. The tools themselves
-use the web platform and nothing else; Void adds the file-based routes, the
-build and the deploy.
+Every tool is a server-rendered page and a JSON API. The lookups themselves
+use the web platform and nothing else. Void adds the file-based routes, the
+build and the deploy; the pages are React with
+[Kumo](https://github.com/cloudflare/kumo), Cloudflare's component library.
 
 ## Why
 
@@ -16,11 +17,12 @@ These tools started on Deno, moved to Hono (191 packages and
 `nodejs_compat`), then to Effect (one package, but not built or tested for
 workerd), then to the bare Workers runtime with no packages at all. They now
 run on Void, the Vite-based framework from VoidZero, which joined Cloudflare
-in June. The tools still use what the Workers runtime already has:
+in June. The pages are drawn with React and Kumo; for the work behind them the
+tools still use what the Workers runtime already has:
 
 | Need | Platform API |
 | --- | --- |
-| Routing | Void's `routes/`, one file per URL |
+| Routing | Void's `pages/` and `routes/`, one file per URL |
 | HTTP calls with timeouts | `fetch`, `AbortSignal.timeout` |
 | DNS | DNS over HTTPS, which is `fetch` |
 | HTML parsing | `HTMLRewriter` |
@@ -29,25 +31,25 @@ in June. The tools still use what the Workers runtime already has:
 | Formatting | `Intl` |
 | Caching, rate limiting | the Cache API, the rate limiting binding |
 
-The Worker is about 68 KB gzipped. The bare Workers version was 50 KB, the
-Effect version 178 KB.
+The Worker is about 251 KB gzipped, plus a 28 KB stylesheet. Just before React
+and Kumo it was 81 KB; the bare Workers version was 50 KB, the Effect version
+178 KB. The extra weight stays on the server: the pages send no JavaScript.
 
 What the platform doesn't have is small enough to write: input validation
-([`src/lib/params.ts`](src/lib/params.ts)), a JSX runtime that renders HTML
-strings ([`src/jsx/jsx-runtime.ts`](src/jsx/jsx-runtime.ts)), and two error
-classes.
+([`src/lib/params.ts`](src/lib/params.ts)) and two error classes.
 
 ## How it's built
 
 ```
-routes/          one Void route per URL: /, /styles.css, /api.json,
-                 /[slug], /[slug]/api, and a catch-all 404
+pages/           the pages: the overview, /[slug] for every tool, the layout
+                 and the 404 page
+routes/          the JSON: /api.json and /[slug]/api
 middleware/      the rate limit on tool runs
 src/
   tools/         one file per tool: parse, run, and Form and Result views
-  app/           responses, the page layout, components, the stylesheet
+  app/           running a tool, responses, the components the views use
   lib/           shared pieces: DNS over HTTPS, fetch with timeouts, input
-  jsx/           a JSX runtime that renders to HTML strings
+  app.css        Tailwind with Kumo's colours, light and dark
 cli/             the `tools` command line
 test/            tests, run inside workerd
 void.config.ts   the Worker's name, rate limit and custom domain
@@ -60,11 +62,15 @@ A tool is a value of type `Tool` ([`src/tools/Tool.ts`](src/tools/Tool.ts)):
 - `run` computes the result. A failing resolver, registry or server throws
   an `UpstreamError`: a 502. Anything else is a bug: a 500.
 - `params` documents the query parameters.
-- `Form` and `Result` are JSX views.
+- `Form` and `Result` are React components.
 
 The app serves `/<slug>` (the page) and `/<slug>/api` (JSON) from the same
 `parse` and `run`, and `/api.json` lists every tool with its parameters.
-There is no client-side JavaScript.
+
+The pages are Void island pages without any islands:
+React runs only on the server and the browser gets plain HTML and a stylesheet.
+So a control has to work without JavaScript. Kumo's `Select` and `Checkbox`
+don't, and [`src/app/ui.tsx`](src/app/ui.tsx) has native ones in the same style.
 
 ## Command line
 
@@ -125,8 +131,7 @@ npm run deploy   # void deploy
 
 Tests build the app with Vite first, then start the built Worker with
 Wrangler's test harness, inside workerd, the runtime it runs on in
-production. The per-tool tests serve one tool on its own. They use live
-resolvers, registries and mail servers.
+production. They use live resolvers, registries and mail servers.
 
 ## License
 

@@ -3,7 +3,7 @@ import { startWorker, type TestWorker } from "./helpers.ts"
 
 let worker: TestWorker
 beforeAll(async () => {
-  worker = await startWorker({ module: "src/tools/rdap-lookup.tsx", export: "rdapLookup" })
+  worker = await startWorker()
 })
 afterAll(() => worker?.dispose())
 

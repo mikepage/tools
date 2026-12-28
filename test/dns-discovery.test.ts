@@ -4,7 +4,7 @@ import { startWorker, type TestWorker } from "./helpers.ts"
 
 let worker: TestWorker
 beforeAll(async () => {
-  worker = await startWorker({ module: "src/tools/dns-discovery.tsx", export: "dnsDiscovery" })
+  worker = await startWorker()
 })
 afterAll(() => worker?.dispose())
 

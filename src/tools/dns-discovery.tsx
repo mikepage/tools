@@ -4,7 +4,7 @@
 // logs (crt.sh) are probed too; that lookup is cached for an hour and
 // degrades to a note when crt.sh is down.
 
-import { Check, Field, type Level, Select, Status, Summary, Table } from "../app/ui.tsx"
+import { Check, Code, Field, type Level, List, Muted, Note, Pre, Section, Select, Status, Summary, Table } from "../app/ui.tsx"
 import * as Doh from "../lib/doh.ts"
 import { domainParam } from "../lib/domain.ts"
 import { isArrayOf, isRecord, since } from "../lib/http.ts"
@@ -503,14 +503,14 @@ const ttl = (seconds: number) => (seconds >= 3600 ? `${Math.round(seconds / 360)
 
 const Records = (props: { readonly rows: ReadonlyArray<Row>; readonly empty: string; readonly nameColumn?: boolean }) =>
   props.rows.length === 0
-    ? <p class="muted">{props.empty}</p>
+    ? <Note>{props.empty}</Note>
     : (
       <Table
         head={props.nameColumn === false ? ["Type", "Value", "TTL"] : ["Name", "Type", "Value", "TTL"]}
         rows={props.rows.map((r) => [
-          ...(props.nameColumn === false ? [] : [<code>{r.name}</code>]),
+          ...(props.nameColumn === false ? [] : [<Code>{r.name}</Code>]),
           r.type,
-          <code>{r.value}</code>,
+          <Code>{r.value}</Code>,
           ttl(r.ttl),
         ])}
       />
@@ -531,40 +531,45 @@ const Result = ({ result }: { readonly result: Result }) => {
         ]}
       />
 
-      <h3>Email</h3>
-      <ul class="plain">
-        {emailSetup(result).map((f) => <li><Status level={f.level}>{f.label}</Status> <span class="muted">{f.detail}</span></li>)}
-      </ul>
+      <Section title="Email">
+        <List items={emailSetup(result).map((f) => <Status level={f.level}>{f.label} <Muted>{f.detail}</Muted></Status>)} />
+      </Section>
 
       {result.wildcard
         ? (
-          <p class="notice">
-            <Status level="warn">Wildcard</Status> Any name under <code>{result.domain}</code> resolves
-            {result.wildcard.cname ? [" (to ", <code>{result.wildcard.cname}</code>, ")"] : null}. Matching records are left out.
-          </p>
+          <Section>
+            <Status level="warn">
+              <strong>Wildcard</strong> Any name under <Code>{result.domain}</Code> resolves
+              {result.wildcard.cname ? <> (to <Code>{result.wildcard.cname}</Code>)</> : null}. Matching records are left out.
+            </Status>
+          </Section>
         )
         : null}
 
-      <h3>Apex</h3>
-      <Records rows={result.apex} empty="No apex records resolved." nameColumn={false} />
+      <Section title="Apex">
+        <Records rows={result.apex} empty="No apex records resolved." nameColumn={false} />
+      </Section>
 
-      <h3>Email authentication</h3>
-      <Records rows={result.email} empty="No SPF, DMARC, DKIM, MTA-STS or SRV records found." />
+      <Section title="Email authentication">
+        <Records rows={result.email} empty="No SPF, DMARC, DKIM, MTA-STS or SRV records found." />
+      </Section>
 
-      <h3>Subdomains</h3>
-      <Records rows={result.subdomains} empty="None of the probed subdomains resolved." />
-      <p class="muted">
-        Probed {SUBDOMAINS.length} common names
-        {result.ct === null
-          ? ". Certificate Transparency was off."
-          : result.ct.error
-          ? `. Certificate Transparency skipped: ${result.ct.error}.`
-          : `, plus ${result.ct.probed} of ${result.ct.discovered} new names from ${result.ct.activeCerts} unexpired certificates in CT logs${result.ct.cached ? " (cached)" : ""}.`}
-      </p>
+      <Section title="Subdomains">
+        <Records rows={result.subdomains} empty="None of the probed subdomains resolved." />
+        <Note>
+          Probed {SUBDOMAINS.length} common names
+          {result.ct === null
+            ? ". Certificate Transparency was off."
+            : result.ct.error
+            ? `. Certificate Transparency skipped: ${result.ct.error}.`
+            : `, plus ${result.ct.probed} of ${result.ct.discovered} new names from ${result.ct.activeCerts} unexpired certificates in CT logs${result.ct.cached ? " (cached)" : ""}.`}
+        </Note>
+      </Section>
 
-      <h3>Zone file</h3>
-      <pre class="block">{zoneFile(result)}</pre>
-      <p class="muted">A snapshot from probing common names, not a zone transfer: records under other names are not here.</p>
+      <Section title="Zone file">
+        <Pre>{zoneFile(result)}</Pre>
+        <Note>A snapshot from probing common names, not a zone transfer: records under other names are not here.</Note>
+      </Section>
     </>
   )
 }
